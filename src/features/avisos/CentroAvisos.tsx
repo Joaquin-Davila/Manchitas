@@ -4,6 +4,7 @@ import {
   BellRing,
   Check,
   CheckCheck,
+  ChevronDown,
   CircleAlert,
   HeartHandshake,
   Inbox,
@@ -162,6 +163,7 @@ function TarjetaAviso({
 export default function CentroAvisos() {
   const { avisos, hoy, cargando, error, faltanCartillas, eliminados, marcarLeido, marcarTodos, eliminar, restaurar } = useAvisos()
   const [filtro, setFiltro] = useState<Filtro>('todos')
+  const [recientesAbierto, setRecientesAbierto] = useState(false)
   const [mensaje, setMensaje] = useState<string>()
   const navigate = useNavigate()
 
@@ -169,6 +171,13 @@ export default function CentroAvisos() {
   const visibles = avisos.filter((a) => (filtro === 'todos' ? true : filtro === 'importantes' ? a.importante : a.categoria === filtro))
   const importantes = visibles.filter((a) => a.importante)
   const recientes = filtro === 'importantes' ? [] : visibles.filter((a) => !a.importante)
+  const recientesSinLeer = recientes.filter((a) => !a.leido).length
+
+  // En "Todos" los recientes empiezan cerrados; al elegir una categoría la lista ya es corta y se abre.
+  function cambiarFiltro(nuevo: Filtro) {
+    setFiltro(nuevo)
+    setRecientesAbierto(nuevo !== 'todos')
+  }
 
   function abrir(a: AvisoConEstado) {
     marcarLeido(a.id)
@@ -296,7 +305,7 @@ export default function CentroAvisos() {
                 <div className="flex flex-col gap-2">
                   <FilaChips etiqueta="Filtrar avisos por categoría">
                     {FILTROS.map(({ id, etiqueta, icono: IconoFiltro }) => (
-                      <Chip key={id} activo={filtro === id} onClick={() => setFiltro(id)} icono={<IconoFiltro aria-hidden="true" size={15} />}>
+                      <Chip key={id} activo={filtro === id} onClick={() => cambiarFiltro(id)} icono={<IconoFiltro aria-hidden="true" size={15} />}>
                         {etiqueta}
                       </Chip>
                     ))}
@@ -315,7 +324,7 @@ export default function CentroAvisos() {
                     <p className="font-titulo text-base font-semibold text-cafe">No tienes avisos en esta categoría.</p>
                     <button
                       type="button"
-                      onClick={() => setFiltro('todos')}
+                      onClick={() => cambiarFiltro('todos')}
                       className={`min-h-11 rounded-full px-3 text-sm font-semibold text-naranja-sombra hover:underline ${foco}`}
                     >
                       Ver todos los avisos
@@ -334,10 +343,32 @@ export default function CentroAvisos() {
                     )}
                     {recientes.length > 0 && (
                       <section aria-labelledby="titulo-recientes" className={importantes.length === 0 ? 'lg:col-span-2' : ''}>
-                        <h2 id="titulo-recientes" className="mb-3 font-titulo text-lg font-bold text-cafe md:text-xl">
-                          Recientes
+                        <h2 id="titulo-recientes" className="font-titulo text-lg font-bold text-cafe md:text-xl">
+                          <button
+                            type="button"
+                            aria-expanded={recientesAbierto}
+                            aria-controls="lista-recientes"
+                            onClick={() => setRecientesAbierto((abierto) => !abierto)}
+                            className={`flex min-h-14 w-full items-center gap-2 px-4 text-left ${clasesTarjeta} ${foco}`}
+                          >
+                            Recientes
+                            <span className="rounded-full bg-aviso-fondo px-2.5 py-0.5 font-sans text-[13px] font-semibold text-cafe">
+                              {recientes.length}
+                              <span className="sr-only"> avisos</span>
+                            </span>
+                            {recientesSinLeer > 0 && (
+                              <span className="font-sans text-[13px] font-semibold text-naranja-sombra">{recientesSinLeer} sin leer</span>
+                            )}
+                            <ChevronDown
+                              aria-hidden="true"
+                              size={20}
+                              className={`ml-auto shrink-0 transition-transform ${recientesAbierto ? 'rotate-180' : ''}`}
+                            />
+                          </button>
                         </h2>
-                        {lista(recientes, importantes.length)}
+                        <div id="lista-recientes" hidden={!recientesAbierto} className="mt-3">
+                          {lista(recientes, importantes.length)}
+                        </div>
                       </section>
                     )}
                   </div>
